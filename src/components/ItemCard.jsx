@@ -1,19 +1,39 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Calendar, Tag } from 'lucide-react';
+import { Calendar, Clock, MapPin, Tag } from 'lucide-react';
+
+function formatSubmittedTime(timestamp) {
+  if (!timestamp) return null;
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function ItemCard({ item }) {
-  // TODO: Truncate overly long descriptions and improve card visual hierarchy
+  const submittedLabel = formatSubmittedTime(item.createdAt);
+
   return (
-    <div className="item-card">
+    <article className={`item-card${item.resolved ? ' item-card-resolved' : ''}`}>
       <div className="item-card-header">
         <h3 className="item-card-title">{item.name}</h3>
-        <span className={`status-badge status-${item.status}`}>
-          {item.status.toUpperCase()}
-        </span>
+        <div className="badge-group">
+          <span className={`status-badge status-${item.status}`}>
+            {item.status.toUpperCase()}
+          </span>
+          {item.resolved && (
+            <span className="status-badge status-resolved">
+              CLAIMED
+            </span>
+          )}
+        </div>
       </div>
 
       <p className="item-card-meta">
-        <Tag size={14} />
+        <Tag size={14} aria-hidden="true" />
         <span>{item.category}</span>
       </p>
 
@@ -21,11 +41,16 @@ function ItemCard({ item }) {
 
       <div className="item-card-details">
         <span>
-          <MapPin size={14} /> {item.location}
+          <MapPin size={14} aria-hidden="true" /> {item.location}
         </span>
         <span>
-          <Calendar size={14} /> {item.date}
+          <Calendar size={14} aria-hidden="true" /> {item.date}
         </span>
+        {submittedLabel && (
+          <span>
+            <Clock size={14} aria-hidden="true" /> Reported {submittedLabel}
+          </span>
+        )}
       </div>
 
       <div className="item-card-actions">
@@ -33,7 +58,7 @@ function ItemCard({ item }) {
           View Details
         </Link>
       </div>
-    </div>
+    </article>
   );
 }
 
