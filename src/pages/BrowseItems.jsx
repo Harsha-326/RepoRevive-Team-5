@@ -4,13 +4,18 @@ import ItemCard from '../components/ItemCard';
 import SearchBar from '../components/SearchBar';
 import { CATEGORIES } from '../data/sampleItems';
 import { getItems } from '../services/storage';
+import {
+  getResolutionStatus,
+  isItemResolved,
+  sortItemsNewestFirst,
+} from '../utils/itemSorting';
 
 function BrowseItems() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
 
-  const items = getItems();
+  const items = useMemo(() => sortItemsNewestFirst(getItems()), []);
 
   const displayedItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -19,11 +24,12 @@ function BrowseItems() {
       const matchesCategory =
         selectedCategory === 'All' || item.category === selectedCategory;
 
+      const resolutionStatus = getResolutionStatus(item);
       const matchesStatus =
         selectedStatus === 'All' ||
         (selectedStatus === 'resolved'
-          ? Boolean(item.resolved)
-          : !item.resolved && item.status === selectedStatus);
+          ? isItemResolved(item)
+          : resolutionStatus === 'open' && item.status === selectedStatus);
 
       const matchesQuery =
         !query ||

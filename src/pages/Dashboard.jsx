@@ -9,9 +9,10 @@ import {
 } from 'lucide-react';
 import ItemCard from '../components/ItemCard';
 import { getItems } from '../services/storage';
+import { isItemResolved, sortItemsNewestFirst } from '../utils/itemSorting';
 
 function Dashboard() {
-  const [items, setItems] = useState(() => getItems());
+  const [items, setItems] = useState(() => sortItemsNewestFirst(getItems()));
 
   const recentItems = items.slice(0, 4);
 
@@ -19,7 +20,7 @@ function Dashboard() {
     return items.reduce(
       (acc, item) => {
         acc.total += 1;
-        if (item.resolved) {
+        if (isItemResolved(item)) {
           acc.resolved += 1;
         } else if (item.status === 'lost') {
           acc.lost += 1;
@@ -33,7 +34,7 @@ function Dashboard() {
   }, [items]);
 
   const handleRefresh = () => {
-    setItems(getItems());
+    setItems(sortItemsNewestFirst(getItems()));
   };
 
   return (

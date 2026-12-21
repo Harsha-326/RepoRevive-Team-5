@@ -14,20 +14,12 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
-import { deleteItem, getItemById, setItemResolved } from '../services/storage';
-
-function formatSubmittedAt(timestamp) {
-  if (!timestamp) return null;
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+import { deleteItem, getItemById, updateItem } from '../services/storage';
+import {
+  formatTimestamp,
+  getResolutionLabel,
+  isItemResolved,
+} from '../utils/itemSorting';
 
 function ItemDetails() {
   const { id } = useParams();
@@ -35,6 +27,7 @@ function ItemDetails() {
   const [item, setItem] = useState(() => getItemById(id));
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   if (!item) {
     return (
@@ -59,23 +52,32 @@ function ItemDetails() {
     );
   }
 
-  const submittedLabel = formatSubmittedAt(item.createdAt);
-  const resolvedLabel = formatSubmittedAt(item.resolvedAt);
+  const resolved = isItemResolved(item);
+  const resolutionLabel = getResolutionLabel(item);
+  const submittedLabel = formatTimestamp(item.createdAt);
+  const updatedLabel = formatTimestamp(item.updatedAt);
 
-  const handleToggleResolved = () => {
-    const nextResolved = !item.resolved;
-    const updated = setItemResolved(item.id, nextResolved);
-    if (updated) {
-      setItem(updated);
-      setFeedback(
-        nextResolved
-          ? 'Marked as claimed / returned. This status is saved in your browser.'
-          : 'Item reopened and marked as active again.'
-      );
+  const handleSetResolution = (nextResolution) => {
+    setErrorMessage('');
+    const result = updateItem(item.id, { resolutionStatus: nextResolution });
+
+    if (!result.success) {
+      setErrorMessage(result.error || 'Could not update item status.');
+      return;
+    }
+
+    setItem(result.item);
+    if (nextResolution === 'open') {
+      setFeedback('Item reopened and marked as active again.');
+    } else if (nextResolution === 'claimed') {
+      setFeedback('Marked as claimed. This status is saved in your browser.');
+    } else {
+      setFeedback('Marked as returned. This status is saved in your browser.');
     }
   };
 
   const handleCopyContact = async () => {
+    setErrorMessage('');
     try {
       await navigator.clipboard.writeText(item.contact);
       setCopied(true);
@@ -91,9 +93,18 @@ function ItemDetails() {
       `Remove "${item.name}" permanently from this browser's list?`
     );
     if (!confirmed) return;
-    deleteItem(item.id);
+
+    setErrorMessage('');
+    const result = deleteItem(item.id);
+    if (!result.success) {
+      setErrorMessage(result.error || 'Could not remove this item.');
+      return;
+    }
+
     navigate('/browse');
   };
+
+  const targetResolution = item.status === 'lost' ? 'returned' : 'claimed';
 
   return (
     <div className="page-container">
@@ -101,26 +112,42 @@ function ItemDetails() {
         <ArrowLeft size={16} /> Back to Browse Items
       </Link>
 
+      {errorMessage && (
+        <p className="notice-banner notice-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+
       {feedback && (
         <p className="notice-banner" role="status">
           {feedback}
         </p>
       )}
 
-      <div className={`details-box${item.resolved ? ' details-resolved' : ''}`}>
+      <div className={`details-box${resolved ? ' details-resolved' : ''}`}>
         <div className="details-header">
           <h1>{item.name}</h1>
           <div className="badge-group">
             <span className={`status-badge status-${item.status}`}>
               {item.status === 'lost' ? 'LOST ITEM' : 'FOUND ITEM'}
             </span>
-            {item.resolved && (
+            {resolutionLabel && (
               <span className="status-badge status-resolved">
-                CLAIMED / RETURNED
+                {resolutionLabel}
               </span>
             )}
           </div>
         </div>
+
+        {item.imageData && (
+          <div className="details-image-wrap">
+            <img
+              src={item.imageData}
+              alt={item.name}
+              className="details-image"
+            />
+          </div>
+        )}
 
         <p className="details-description">{item.description}</p>
 
@@ -151,32 +178,38 @@ function ItemDetails() {
             <Mail size={16} aria-hidden="true" /> <strong>Contact:</strong>{' '}
             <span>{item.contact}</span>
           </p>
-          {item.resolved && resolvedLabel && (
+          {resolved && updatedLabel && (
             <p>
               <BadgeCheck size={16} aria-hidden="true" />{' '}
-              <strong>Resolved:</strong> {resolvedLabel}
+              <strong>Updated:</strong> {updatedLabel}
             </p>
           )}
         </div>
 
         <div className="details-actions">
-          <button
-            type="button"
-            className={item.resolved ? 'btn-secondary btn-icon' : 'btn-primary btn-icon'}
-            onClick={handleToggleResolved}
-          >
-            {item.resolved ? (
-              <>
-                <RotateCcw size={15} aria-hidden="true" />
-                <span>Reopen Report</span>
-              </>
-            ) : (
-              <>
-                <BadgeCheck size={15} aria-hidden="true" />
-                <span>Mark as Claimed / Returned</span>
-              </>
-            )}
-          </button>
+          {resolved ? (
+            <button
+              type="button"
+              className="btn-secondary btn-icon"
+              onClick={() => handleSetResolution('open')}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+              <span>Reopen Report</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary btn-icon"
+              onClick={() => handleSetResolution(targetResolution)}
+            >
+              <BadgeCheck size={15} aria-hidden="true" />
+              <span>
+                {item.status === 'lost'
+                  ? 'Mark as Returned'
+                  : 'Mark as Claimed'}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

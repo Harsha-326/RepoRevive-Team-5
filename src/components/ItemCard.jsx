@@ -1,32 +1,43 @@
 import { Link } from 'react-router-dom';
 import { Calendar, Clock, MapPin, Tag } from 'lucide-react';
+import {
+  formatTimestamp,
+  getResolutionLabel,
+  isItemResolved,
+} from '../utils/itemSorting';
 
-function formatSubmittedTime(timestamp) {
-  if (!timestamp) return null;
-  const parsed = new Date(timestamp);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toLocaleString(undefined, {
+function ItemCard({ item }) {
+  const resolved = isItemResolved(item);
+  const resolutionLabel = getResolutionLabel(item);
+  const submittedLabel = formatTimestamp(item.createdAt, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function ItemCard({ item }) {
-  const submittedLabel = formatSubmittedTime(item.createdAt);
 
   return (
-    <article className={`item-card${item.resolved ? ' item-card-resolved' : ''}`}>
+    <article className={`item-card${resolved ? ' item-card-resolved' : ''}`}>
+      {item.imageData && (
+        <div className="item-card-image-wrap">
+          <img
+            src={item.imageData}
+            alt={item.name}
+            className="item-card-image"
+            loading="lazy"
+          />
+        </div>
+      )}
+
       <div className="item-card-header">
         <h3 className="item-card-title">{item.name}</h3>
         <div className="badge-group">
           <span className={`status-badge status-${item.status}`}>
             {item.status.toUpperCase()}
           </span>
-          {item.resolved && (
+          {resolutionLabel && (
             <span className="status-badge status-resolved">
-              CLAIMED
+              {resolutionLabel}
             </span>
           )}
         </div>
