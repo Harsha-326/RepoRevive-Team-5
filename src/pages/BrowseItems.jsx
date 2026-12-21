@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PackageSearch } from 'lucide-react';
+import { MapPin, PackageSearch, X } from 'lucide-react';
 import ItemCard from '../components/ItemCard';
 import SearchBar from '../components/SearchBar';
 import { CATEGORIES } from '../data/sampleItems';
@@ -9,10 +9,15 @@ import {
   isItemResolved,
   sortItemsNewestFirst,
 } from '../utils/itemSorting';
+import {
+  CAMPUS_LOCATIONS,
+  matchesCampusLocation,
+} from '../utils/locationFilter';
 
 function BrowseItems() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedLocation, setSelectedLocation] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
 
   const items = useMemo(() => sortItemsNewestFirst(getItems()), []);
@@ -23,6 +28,11 @@ function BrowseItems() {
     return items.filter((item) => {
       const matchesCategory =
         selectedCategory === 'All' || item.category === selectedCategory;
+
+      const matchesLocation = matchesCampusLocation(
+        item.location,
+        selectedLocation
+      );
 
       const resolutionStatus = getResolutionStatus(item);
       const matchesStatus =
@@ -38,18 +48,20 @@ function BrowseItems() {
         item.location?.toLowerCase().includes(query) ||
         item.category?.toLowerCase().includes(query);
 
-      return matchesCategory && matchesStatus && matchesQuery;
+      return matchesCategory && matchesLocation && matchesStatus && matchesQuery;
     });
-  }, [items, searchQuery, selectedCategory, selectedStatus]);
+  }, [items, searchQuery, selectedCategory, selectedLocation, selectedStatus]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     selectedCategory !== 'All' ||
+    selectedLocation !== 'All' ||
     selectedStatus !== 'All';
 
   const handleClearFilters = () => {
     setSearchQuery('');
     setSelectedCategory('All');
+    setSelectedLocation('All');
     setSelectedStatus('All');
   };
 
@@ -81,6 +93,36 @@ function BrowseItems() {
           </div>
 
           <div className="filter-control">
+            <label htmlFor="location-select">
+              <MapPin size={14} aria-hidden="true" /> Location:
+            </label>
+            <select
+              id="location-select"
+              value={selectedLocation}
+              onChange={(e) => setSelectedLocation(e.target.value)}
+            >
+              <option value="All">All Locations</option>
+              {CAMPUS_LOCATIONS.map((loc) => (
+                <option key={loc.label} value={loc.label}>
+                  {loc.label}
+                </option>
+              ))}
+              <option value="Other Locations">Other Locations</option>
+            </select>
+            {selectedLocation !== 'All' && (
+              <button
+                type="button"
+                className="filter-clear-chip"
+                onClick={() => setSelectedLocation('All')}
+                aria-label="Clear location filter"
+                title="Clear location filter"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="filter-control">
             <label htmlFor="status-select">Status:</label>
             <select
               id="status-select"
@@ -109,6 +151,12 @@ function BrowseItems() {
         Showing <strong>{displayedItems.length}</strong> of{' '}
         <strong>{items.length}</strong>{' '}
         {items.length === 1 ? 'report' : 'reports'}
+        {selectedLocation !== 'All' && (
+          <>
+            {' '}
+            in <strong>{selectedLocation}</strong>
+          </>
+        )}
       </p>
 
       {displayedItems.length === 0 ? (
@@ -116,8 +164,8 @@ function BrowseItems() {
           <PackageSearch size={32} aria-hidden="true" />
           <h2>No matching items found</h2>
           <p>
-            Try adjusting your search keywords, category, or status filter to
-            see more reports.
+            Try adjusting your search keywords, category, location, or status
+            filter to see more reports.
           </p>
           {hasActiveFilters && (
             <button
