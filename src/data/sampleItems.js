@@ -16,6 +16,7 @@ const sampleItems = [
     status: 'lost',
     location: 'Main Library - 2nd Floor Study Tables',
     date: '2026-12-18',
+    createdAt: '2026-12-18T14:30:00.000Z',
     contact: 'arjun.mehta@campus.edu',
   },
   {
@@ -26,6 +27,7 @@ const sampleItems = [
     status: 'found',
     location: 'Engineering Block C - Room 204',
     date: '2026-12-19',
+    createdAt: '2026-12-19T09:15:00.000Z',
     contact: 'lostfound-desk@campus.edu',
   },
   {
@@ -36,6 +38,7 @@ const sampleItems = [
     status: 'found',
     location: 'Sports Complex - Basketball Court',
     date: '2026-12-17',
+    createdAt: '2026-12-17T16:45:00.000Z',
     contact: 'rohan.k@campus.edu',
   },
   {
@@ -46,6 +49,7 @@ const sampleItems = [
     status: 'lost',
     location: 'Computer Science Lab 3',
     date: '2026-12-19',
+    createdAt: '2026-12-19T11:20:00.000Z',
     contact: 'sneha.verma@campus.edu',
   },
   {
@@ -56,6 +60,7 @@ const sampleItems = [
     status: 'found',
     location: 'Central Cafeteria - Near Coffee Counter',
     date: '2026-12-16',
+    createdAt: '2026-12-16T13:10:00.000Z',
     contact: 'cafeteria-help@campus.edu',
   },
   {
@@ -66,6 +71,7 @@ const sampleItems = [
     status: 'lost',
     location: 'Main Auditorium - Row G',
     date: '2026-12-15',
+    createdAt: '2026-12-15T17:00:00.000Z',
     contact: 'karthik.r@campus.edu',
   },
   {
@@ -76,6 +82,7 @@ const sampleItems = [
     status: 'found',
     location: 'Bus Stop Gate 2',
     date: '2026-12-20',
+    createdAt: '2026-12-20T08:40:00.000Z',
     contact: 'security-gate2@campus.edu',
   },
   {
@@ -86,6 +93,7 @@ const sampleItems = [
     status: 'lost',
     location: 'Physics Lecture Hall 1',
     date: '2026-12-18',
+    createdAt: '2026-12-18T10:05:00.000Z',
     contact: 'ananya.s@campus.edu',
   },
   {
@@ -96,6 +104,7 @@ const sampleItems = [
     status: 'found',
     location: 'Examination Hall B',
     date: '2026-12-19',
+    createdAt: '2026-12-19T15:50:00.000Z',
     contact: 'examcell@campus.edu',
   },
   {
@@ -106,6 +115,7 @@ const sampleItems = [
     status: 'lost',
     location: 'Seminar Hall 2',
     date: '2026-12-14',
+    createdAt: '2026-12-14T18:25:00.000Z',
     contact: 'dev.patel@campus.edu',
   },
 ];

@@ -1,28 +1,110 @@
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Mail, MapPin, Tag } from 'lucide-react';
-import { getItemById } from '../services/storage';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BadgeCheck,
+  Calendar,
+  Check,
+  Clock,
+  Copy,
+  Mail,
+  MapPin,
+  RotateCcw,
+  Tag,
+  Trash2,
+} from 'lucide-react';
+import { deleteItem, getItemById, updateItem } from '../services/storage';
+import {
+  formatTimestamp,
+  getResolutionLabel,
+  isItemResolved,
+} from '../utils/itemSorting';
 
 function ItemDetails() {
   const { id } = useParams();
-  const item = getItemById(id);
+  const navigate = useNavigate();
+  const [item, setItem] = useState(() => getItemById(id));
+  const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  // TODO: Replace basic fallback with a proper error / item-not-found UI
   if (!item) {
     return (
       <div className="page-container">
-        <h1>Item Not Found</h1>
-        <p>Could not find an item with ID: {id}</p>
-        <Link to="/browse" className="btn-link">
-          Back to Browse
-        </Link>
+        <div className="empty-state not-found-box">
+          <AlertTriangle size={36} aria-hidden="true" />
+          <h1>Item Not Found</h1>
+          <p>
+            We couldn&apos;t find a report with ID <code>{id}</code>. It may
+            have been removed or the link may be incorrect.
+          </p>
+          <div className="hero-actions">
+            <Link to="/browse" className="btn-primary">
+              Back to Browse Items
+            </Link>
+            <Link to="/" className="btn-secondary">
+              Go to Dashboard
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const handleMarkResolved = () => {
-    // TODO: Allow updating or removing resolved items in localStorage
-    console.log('TODO: Mark item as claimed/returned:', item.id);
+  const resolved = isItemResolved(item);
+  const resolutionLabel = getResolutionLabel(item);
+  const submittedLabel = formatTimestamp(item.createdAt);
+  const updatedLabel = formatTimestamp(item.updatedAt);
+
+  const handleSetResolution = (nextResolution) => {
+    setErrorMessage('');
+    const result = updateItem(item.id, { resolutionStatus: nextResolution });
+
+    if (!result.success) {
+      setErrorMessage(result.error || 'Could not update item status.');
+      return;
+    }
+
+    setItem(result.item);
+    if (nextResolution === 'open') {
+      setFeedback('Item reopened and marked as active again.');
+    } else if (nextResolution === 'claimed') {
+      setFeedback('Marked as claimed. This status is saved in your browser.');
+    } else {
+      setFeedback('Marked as returned. This status is saved in your browser.');
+    }
   };
+
+  const handleCopyContact = async () => {
+    setErrorMessage('');
+    try {
+      await navigator.clipboard.writeText(item.contact);
+      setCopied(true);
+      setFeedback('Contact information copied to clipboard.');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setFeedback(`Contact: ${item.contact}`);
+    }
+  };
+
+  const handleDelete = () => {
+    const confirmed = window.confirm(
+      `Remove "${item.name}" permanently from this browser's list?`
+    );
+    if (!confirmed) return;
+
+    setErrorMessage('');
+    const result = deleteItem(item.id);
+    if (!result.success) {
+      setErrorMessage(result.error || 'Could not remove this item.');
+      return;
+    }
+
+    navigate('/browse');
+  };
+
+  const targetResolution = item.status === 'lost' ? 'returned' : 'claimed';
 
   return (
     <div className="page-container">
@@ -30,45 +112,130 @@ function ItemDetails() {
         <ArrowLeft size={16} /> Back to Browse Items
       </Link>
 
-      <div className="details-box">
+      {errorMessage && (
+        <p className="notice-banner notice-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+
+      {feedback && (
+        <p className="notice-banner" role="status">
+          {feedback}
+        </p>
+      )}
+
+      <div className={`details-box${resolved ? ' details-resolved' : ''}`}>
         <div className="details-header">
           <h1>{item.name}</h1>
-          <span className={`status-badge status-${item.status}`}>
-            {item.status === 'lost' ? 'LOST ITEM' : 'FOUND ITEM'}
-          </span>
+          <div className="badge-group">
+            <span className={`status-badge status-${item.status}`}>
+              {item.status === 'lost' ? 'LOST ITEM' : 'FOUND ITEM'}
+            </span>
+            {resolutionLabel && (
+              <span className="status-badge status-resolved">
+                {resolutionLabel}
+              </span>
+            )}
+          </div>
         </div>
+
+        {item.imageData && (
+          <div className="details-image-wrap">
+            <img
+              src={item.imageData}
+              alt={item.name}
+              className="details-image"
+            />
+          </div>
+        )}
 
         <p className="details-description">{item.description}</p>
 
         <div className="details-meta">
           <p>
-            <Tag size={16} /> <strong>Category:</strong> {item.category}
+            <Tag size={16} aria-hidden="true" /> <strong>Category:</strong>{' '}
+            {item.category}
           </p>
           <p>
-            <MapPin size={16} />{' '}
+            <MapPin size={16} aria-hidden="true" />{' '}
             <strong>
               {item.status === 'lost' ? 'Last Seen Location:' : 'Found Location:'}
             </strong>{' '}
             {item.location}
           </p>
           <p>
-            <Calendar size={16} />{' '}
+            <Calendar size={16} aria-hidden="true" />{' '}
             <strong>{item.status === 'lost' ? 'Date Lost:' : 'Date Found:'}</strong>{' '}
             {item.date}
           </p>
+          {submittedLabel && (
+            <p>
+              <Clock size={16} aria-hidden="true" />{' '}
+              <strong>Submitted:</strong> {submittedLabel}
+            </p>
+          )}
           <p>
-            <Mail size={16} /> <strong>Contact:</strong> {item.contact}
+            <Mail size={16} aria-hidden="true" /> <strong>Contact:</strong>{' '}
+            <span>{item.contact}</span>
           </p>
+          {resolved && updatedLabel && (
+            <p>
+              <BadgeCheck size={16} aria-hidden="true" />{' '}
+              <strong>Updated:</strong> {updatedLabel}
+            </p>
+          )}
         </div>
 
-        {/* TODO: Complete item details actions (e.g., copy contact info, status update) */}
         <div className="details-actions">
+          {resolved ? (
+            <button
+              type="button"
+              className="btn-secondary btn-icon"
+              onClick={() => handleSetResolution('open')}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+              <span>Reopen Report</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary btn-icon"
+              onClick={() => handleSetResolution(targetResolution)}
+            >
+              <BadgeCheck size={15} aria-hidden="true" />
+              <span>
+                {item.status === 'lost'
+                  ? 'Mark as Returned'
+                  : 'Mark as Claimed'}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
-            className="btn-secondary"
-            onClick={handleMarkResolved}
+            className="btn-secondary btn-icon"
+            onClick={handleCopyContact}
           >
-            Mark as Claimed / Returned
+            {copied ? (
+              <>
+                <Check size={15} aria-hidden="true" />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy size={15} aria-hidden="true" />
+                <span>Copy Contact</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="btn-danger btn-icon"
+            onClick={handleDelete}
+          >
+            <Trash2 size={15} aria-hidden="true" />
+            <span>Remove</span>
           </button>
         </div>
       </div>
