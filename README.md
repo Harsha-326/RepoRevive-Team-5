@@ -329,3 +329,39 @@ Before submitting or merging a branch, manually verify the following in the brow
    - Search for a nonsense string like `"zzzzz"` and verify the empty-state message appears.
 5. **Production Build Check:**
    - Run `npm run build` and verify it exits cleanly with zero errors.
+
+---
+
+## 20. Filter Matching Criteria (`/browse`)
+
+### Category Filter
+Defined in `CATEGORIES` (`src/data/sampleItems.js`). Uses an **exact string match** against the selected option:
+- `Electronics`
+- `ID Cards & Keys`
+- `Books & Stationery`
+- `Bags & Clothing`
+- `Accessories`
+- `Other`
+
+### Campus Location Filter
+Defined in `CAMPUS_LOCATIONS` (`src/utils/locationFilter.js`). Because item locations are entered as free text, the filter performs a **case-insensitive substring match** against the following keywords:
+
+| Filter Option | Matches if `item.location` contains... |
+| :--- | :--- |
+| **Library** | `library` |
+| **Canteen / Cafeteria** | `canteen`, `cafeteria`, `coffee`, `mess`, `food court` |
+| **Labs** | `lab`, `laboratory` |
+| **Auditorium** | `auditorium` |
+| **Classrooms & Halls** | `classroom`, `lecture hall`, `seminar hall`, `examination hall`, `room ` *(trailing space)*, `block ` *(trailing space)* |
+| **Sports Complex** | `sports`, `court`, `gym`, `ground`, `field` |
+| **Hostel & Gates** | `hostel`, `gate`, `bus stop`, `parking` |
+| **Other Locations** | Any location that does not match the keywords above |
+
+> **Note:** When reporting an item, include one of the keywords above in the location field so it is grouped under the matching campus area instead of **Other Locations**.
+
+### Status Filter
+Uses `item.status` (`lost` or `found`) and `item.resolutionStatus` (`open`, `claimed`, or `returned`):
+- **All Statuses:** Shows all items.
+- **Lost:** Active lost items (`status === 'lost'` and `resolutionStatus === 'open'`).
+- **Found:** Active found items (`status === 'found'` and `resolutionStatus === 'open'`).
+- **Claimed / Returned:** Resolved items (`resolutionStatus` is `'claimed'` or `'returned'`).
